@@ -1,0 +1,117 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --bg: #07070a;
+  --bg-elevated: #0d0d12;
+  --surface: rgba(255,255,255,.035);
+  --border: rgba(255,255,255,.09);
+  --border-strong: rgba(255,255,255,.18);
+  --muted: #8b8b96;
+  --text: #f4f4f7;
+  --thermal: #ff3b3b;
+  --cyan: #22d3ee;
+  --green: #34d399;
+  --blue: #60a5fa;
+  --amber: #fbbf24;
+  --orange: #fb923c;
+  --red: #f87171;
+  --paper: #f4f1ea;
+  --ink: #0c0c0e;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: clip;
+  font-family: 'Space Mono', monospace;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: 'JetBrains Mono', monospace; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 2px; }
+
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52,211,153,.5); }
+  70% { box-shadow: 0 0 0 9px rgba(52,211,153,0); }
+  100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes sweep {
+  0% { left: -40%; }
+  100% { left: 110%; }
+}
+@keyframes diePulse {
+  0%, 100% { box-shadow: 0 0 46px 6px rgba(255,59,59,.24), inset 0 0 26px rgba(255,59,59,.13); }
+  50% { box-shadow: 0 0 66px 12px rgba(255,59,59,.36), inset 0 0 30px rgba(255,59,59,.22); }
+}
+@keyframes gpuFloat {
+  0%, 100% { transform: translateY(0px) rotateX(0deg); }
+  50% { transform: translateY(-12px) rotateX(2deg); }
+}
+@keyframes travel {
+  0% { top: -70px; }
+  100% { top: 100%; }
+}
+@keyframes scanLine {
+  0% { left: -60%; }
+  100% { left: 150%; }
+}
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes glitch {
+  0%, 100% { clip-path: inset(0 0 98% 0); transform: translate(-2px, 0); }
+  20% { clip-path: inset(30% 0 50% 0); transform: translate(2px, 0); }
+  40% { clip-path: inset(70% 0 10% 0); transform: translate(-1px, 0); }
+  60% { clip-path: inset(10% 0 80% 0); transform: translate(1px, 0); }
+  80% { clip-path: inset(50% 0 30% 0); transform: translate(-2px, 0); }
+}
+@keyframes cardStackIn {
+  from { opacity: 0; transform: translateY(60px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.display-gradient {
+  background: linear-gradient(180deg, #5a1414 0%, #ff6a3d 45%, #ffd9b8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .7s ease, transform .7s ease;
+}
+.reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

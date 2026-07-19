@@ -1,0 +1,10 @@
+{
+  "description": "Interactive diagnostic flashcards with animated GPU visuals and dynamic graphs enhance user engagement and provide insightful hardware analysis.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
