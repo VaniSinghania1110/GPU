@@ -509,6 +509,195 @@ function RingChart({ animate }: { animate: boolean }) {
   )
 }
 
+// ─── Persistent animated circuit background ───────────────────────────────────
+function CircuitBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let width = window.innerWidth
+    let height = window.innerHeight
+    canvas.width = width
+    canvas.height = height
+
+    const resize = () => {
+      width = window.innerWidth
+      height = window.innerHeight
+      canvas.width = width
+      canvas.height = height
+    }
+    window.addEventListener('resize', resize)
+
+    const COLORS = ['#ff3b3b', '#22d3ee', '#34d399', '#fbbf24', '#60a5fa']
+    const GRID = 90
+    type Particle = { x: number; y: number; dir: 'h' | 'v'; speed: number; color: string; len: number }
+
+    const particles: Particle[] = Array.from({ length: 30 }).map(() => {
+      const dir: 'h' | 'v' = Math.random() > 0.5 ? 'h' : 'v'
+      const gridX = Math.round((Math.random() * width) / GRID) * GRID
+      const gridY = Math.round((Math.random() * height) / GRID) * GRID
+      return {
+        x: dir === 'h' ? -Math.random() * width : gridX,
+        y: dir === 'h' ? gridY : -Math.random() * height,
+        dir,
+        speed: 0.5 + Math.random() * 1.3,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        len: 60 + Math.random() * 70,
+      }
+    })
+
+    let raf: number
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height)
+
+      // faint background grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.025)'
+      ctx.lineWidth = 1
+      for (let x = 0; x < width; x += GRID) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke()
+      }
+      for (let y = 0; y < height; y += GRID) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke()
+      }
+
+      // traveling data pulses along the grid
+      particles.forEach(p => {
+        if (p.dir === 'h') {
+          p.x += p.speed
+          if (p.x > width + p.len) p.x = -p.len
+        } else {
+          p.y += p.speed
+          if (p.y > height + p.len) p.y = -p.len
+        }
+
+        const grad = p.dir === 'h'
+          ? ctx.createLinearGradient(p.x - p.len, p.y, p.x, p.y)
+          : ctx.createLinearGradient(p.x, p.y - p.len, p.x, p.y)
+        grad.addColorStop(0, 'rgba(0,0,0,0)')
+        grad.addColorStop(1, p.color)
+
+        ctx.strokeStyle = grad
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        if (p.dir === 'h') {
+          ctx.moveTo(p.x - p.len, p.y)
+          ctx.lineTo(p.x, p.y)
+        } else {
+          ctx.moveTo(p.x, p.y - p.len)
+          ctx.lineTo(p.x, p.y)
+        }
+        ctx.stroke()
+
+        ctx.beginPath()
+        ctx.fillStyle = p.color
+        ctx.shadowColor = p.color
+        ctx.shadowBlur = 8
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.shadowBlur = 0
+      })
+
+      raf = requestAnimationFrame(draw)
+    }
+    raf = requestAnimationFrame(draw)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: 'fixed', inset: 0, width: '100%', height: '100%',
+        zIndex: 0, pointerEvents: 'none', opacity: 0.55,
+      }}
+    />
+  )
+}
+
+// ─── Custom cursor — scanner reticle instead of default arrow ─────────────────
+function CustomCursor() {
+  const dotRef = useRef<HTMLDivElement>(null)
+  const ringRef = useRef<HTMLDivElement>(null)
+  const pos = useRef({ x: -100, y: -100 })
+  const ring = useRef({ x: -100, y: -100 })
+
+  useEffect(() => {
+    const move = (e: MouseEvent) => {
+      pos.current = { x: e.clientX, y: e.clientY }
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`
+      }
+    }
+    const down = () => ringRef.current?.classList.add('cursor-active')
+    const up = () => ringRef.current?.classList.remove('cursor-active')
+
+    window.addEventListener('mousemove', move, { passive: true })
+    window.addEventListener('mousedown', down)
+    window.addEventListener('mouseup', up)
+
+    let raf: number
+    const animate = () => {
+      ring.current.x += (pos.current.x - ring.current.x) * 0.18
+      ring.current.y += (pos.current.y - ring.current.y) * 0.18
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${ring.current.x}px, ${ring.current.y}px, 0)`
+      }
+      raf = requestAnimationFrame(animate)
+    }
+    raf = requestAnimationFrame(animate)
+
+    return () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mousedown', down)
+      window.removeEventListener('mouseup', up)
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+
+  return (
+    <>
+      <div ref={ringRef} className="custom-cursor-ring" style={{
+        position: 'fixed', top: 0, left: 0, width: 36, height: 36,
+        marginLeft: -18, marginTop: -18, borderRadius: '50%',
+        border: '1.4px solid rgba(255,59,59,.75)',
+        pointerEvents: 'none', zIndex: 9999,
+        transition: 'width .2s ease, height .2s ease, margin .2s ease, border-color .2s ease, background .2s ease',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <svg width="14" height="14" viewBox="0 0 14 14" style={{ opacity: .85 }}>
+          <path d="M7 0V4M7 10V14M0 7H4M10 7H14" stroke="#ff3b3b" strokeWidth="1.2"/>
+        </svg>
+      </div>
+      <div ref={dotRef} style={{
+        position: 'fixed', top: 0, left: 0, width: 5, height: 5,
+        marginLeft: -2.5, marginTop: -2.5, borderRadius: '50%',
+        background: '#ff3b3b', boxShadow: '0 0 8px 2px rgba(255,59,59,.8)',
+        pointerEvents: 'none', zIndex: 9999,
+      }}/>
+      <style>{`
+        * { cursor: none !important; }
+        .custom-cursor-ring.cursor-active {
+          width: 24px !important; height: 24px !important;
+          margin-left: -12px !important; margin-top: -12px !important;
+          background: rgba(255,59,59,.15) !important;
+          border-color: #ff3b3b !important;
+        }
+        @media (hover: none) and (pointer: coarse) {
+          .custom-cursor-ring { display: none !important; }
+        }
+      `}</style>
+    </>
+  )
+}
+
 // ─── main component ───────────────────────────────────────────────────────────
 export default function App() {
   // mouse tracking for GPU 3D
@@ -739,6 +928,9 @@ export default function App() {
 
   return (
     <div style={{ background: 'var(--bg)', color: 'var(--text)', minHeight: '100vh', overflowX: 'clip' }}>
+
+      <CircuitBackground/>
+      <CustomCursor/>
 
       {/* ═══ NAV ═══ */}
       <nav style={{
